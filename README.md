@@ -5,7 +5,7 @@
 This project turns England's live bus positions into tested tables, a report and a delay forecast with
 an honest range.
 
-**Status:** stage 1 passed. Next: build the tables in Databricks with Spark.
+**Status:** the Spark tables run on Databricks for one week of Bristol buses. Next: dbt tables and checks.
 
 ## First result: one day in Bristol
 
@@ -22,6 +22,25 @@ Wednesday 23 September 2026, from 80.7 million records nationally and 1.1 millio
   run.
 - Not seen does not mean cancelled. Some operators sent no usable positions that day.
 - Lateness is measured when a bus was nearest each stop. It is a first look, for one day only.
+
+## First week on Databricks
+
+545 million national records were read for 21 to 27 September 2026, and the Bristol area was kept. Typical
+means the median.
+
+| Day | Journeys planned | Seen | Typical minutes late |
+| --- | --- | --- | --- |
+| Mon 21 | 7,358 | 66.3% | 1.2 |
+| Tue 22 | 5,955 | 81.9% | 1.6 |
+| Wed 23 | 5,955 | 82.1% | 1.7 |
+| Thu 24 | 5,957 | 81.9% | 1.6 |
+| Fri 25 | 6,050 | 77.8% | 1.6 |
+| Sat 26 | 5,191 | 77.3% | 1.8 |
+| Sun 27 | 3,513 | 74.9% | 1.3 |
+
+**Open question:** Monday lists about 1,400 more journeys than the other weekdays, yet about the same number
+were seen. The timetable may hold two versions of some routes that day. Do not use Monday until this is
+explained.
 
 ## Run the first check
 
