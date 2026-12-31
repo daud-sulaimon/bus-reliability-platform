@@ -1,0 +1,22 @@
+name: Query Databricks
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: A file in queries/
+        default: monday.sql
+
+permissions:
+  contents: read
+
+jobs:
+  query:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/query.py "queries/$FILE"
+        env:
+          FILE: ${{ inputs.file }}
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
