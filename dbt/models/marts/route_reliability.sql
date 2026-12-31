@@ -26,6 +26,8 @@ select
     minutes_late_median,
     minutes_late_p90,
     on_time_percent,
-    journeys_seen >= 100 and journeys_seen / journeys_planned >= 0.75 as has_enough_data
+    journeys_seen >= 100
+    and journeys_seen / journeys_planned >= 0.75
+    and coalesce(calls_measured, 0) >= 1000 as has_enough_data
 from planned
 left join measured using (agency_id, route)

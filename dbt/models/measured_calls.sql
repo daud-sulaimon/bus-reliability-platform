@@ -1,6 +1,6 @@
 -- One row for each stop where lateness can be trusted.
 --
--- The first stop is left out: a bus often waits there, so the moment it was nearest the stop is not when it left.
+-- The first stop in the area is left out: a bus often waits there, so the moment it was nearest the stop is not when it left.
 
 select
     arrivals.day,

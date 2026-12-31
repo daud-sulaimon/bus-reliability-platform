@@ -5,7 +5,7 @@
 This project turns England's live bus positions into tested tables, a report and a delay forecast with
 an honest range.
 
-**Status:** the Spark tables run on Databricks for one week of Bristol buses. Next: dbt tables and checks.
+**Status:** Spark and dbt run on Databricks for one week of Bristol buses. Next: the Power BI report.
 
 ## First result: one day in Bristol
 
@@ -30,7 +30,7 @@ means the median.
 
 | Day | Journeys planned | Seen | Typical minutes late |
 | --- | --- | --- | --- |
-| Mon 21 | 7,358 | 66.3% | 1.2 |
+| Mon 21 | 6,012 | 81.2% | 1.2 |
 | Tue 22 | 5,955 | 81.9% | 1.6 |
 | Wed 23 | 5,955 | 82.1% | 1.7 |
 | Thu 24 | 5,957 | 81.9% | 1.6 |
@@ -38,9 +38,28 @@ means the median.
 | Sat 26 | 5,191 | 77.3% | 1.8 |
 | Sun 27 | 3,513 | 74.9% | 1.3 |
 
-**Open question:** Monday lists about 1,400 more journeys than the other weekdays, yet about the same number
-were seen. The timetable may hold two versions of some routes that day. Do not use Monday until this is
-explained.
+**The Monday problem.** Monday first showed 7,358 journeys, about 1,400 more than Tuesday, with only 66.3% seen.
+One operator's Monday also listed its Sunday timetable, probably for bank holidays. Of 1,345 such journeys, 2
+were seen. They are now marked and left out, and a test fails if that rule ever catches buses that did run.
+The working is in [`queries/monday.sql`](queries/monday.sql).
+
+## How reliable were they?
+
+At 909,841 stops that week:
+
+| Result | Share of stops |
+| --- | --- |
+| On time | 66.6% |
+| 6 minutes late or more | 18.8% |
+| More than 1 minute early | 14.6% |
+
+- On time means up to 1 minute early or less than 6 minutes late.
+- Weekdays were worst from 5pm to 6pm, with 57.1% on time. From 5am to 6am it was 83.8%.
+- This is not the official punctuality figure. It covers every stop after the first, using the moment a bus
+  was nearest. Early running grows along a route, so some of it may come from how timetables fill in the
+  stops between timing points.
+- About 1% of journeys may still be listed twice, on the two days checked.
+- It is one week, so it says nothing about a usual month.
 
 ## Run the first check
 
@@ -59,6 +78,15 @@ how much of each day could be measured. `databricks.yml` creates everything it n
 
 1. Add two repository secrets: `DATABRICKS_HOST` and `DATABRICKS_TOKEN`.
 2. Run the **Load and build on Databricks** workflow.
+3. Run the **dbt** workflow. It builds the tables below and tests them.
+
+| Table | What it holds |
+| --- | --- |
+| `journeys` | Every planned journey, and whether it was seen |
+| `measured_calls` | Lateness at each stop |
+| `daily_coverage` | How much of each day could be measured |
+| `route_reliability` | Lateness by route, and whether there is enough data to compare it |
+| `hourly_reliability` | Lateness by hour, for weekdays and weekends |
 
 ## Data
 
