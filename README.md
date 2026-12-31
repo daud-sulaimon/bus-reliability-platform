@@ -5,8 +5,23 @@
 This project turns England's live bus positions into tested tables, a report and a delay forecast with
 an honest range.
 
-**Status:** just started. The first step measures, for one day in Bristol, how many live records can be
-matched to a timetabled trip. That decides whether the rest is worth building.
+**Status:** stage 1 passed. Next: build the tables in Databricks with Spark.
+
+## First result: one day in Bristol
+
+Wednesday 23 September 2026, from 80.7 million records nationally and 1.1 million in the Bristol area.
+
+| Question | Result |
+| --- | --- |
+| How many live records match a trip timetabled that day? | 95.1% |
+| How many different planned trips were seen? | 82.0% |
+| How many raw records are repeats? | 48.8% |
+| How late was a typical bus? | 1.7 minutes |
+
+- Trips listed twice in the timetable are counted once. Without that, only 54% of trips would seem to have
+  run.
+- Not seen does not mean cancelled. Some operators sent no usable positions that day.
+- Lateness is measured when a bus was nearest each stop. It is a first look, for one day only.
 
 ## Run the first check
 
