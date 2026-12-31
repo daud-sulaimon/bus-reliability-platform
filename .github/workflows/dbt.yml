@@ -1,0 +1,36 @@
+name: dbt
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["dbt/**", ".github/workflows/dbt.yml"]
+
+permissions:
+  contents: read
+
+concurrency: databricks
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: databricks/setup-cli@main
+      - run: pip install -r requirements.txt
+      - name: Find the SQL warehouse
+        run: |
+          host="${DATABRICKS_HOST#https://}"
+          echo "DBT_HOST=${host%%/*}" >> "$GITHUB_ENV"
+          echo "DBT_WAREHOUSE=$(databricks warehouses list -o json | jq -r '.[0].id')" >> "$GITHUB_ENV"
+      - run: dbt build --profiles-dir .

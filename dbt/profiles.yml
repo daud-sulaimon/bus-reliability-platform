@@ -1,0 +1,11 @@
+bus_reliability:
+  target: free
+  outputs:
+    free:
+      type: databricks
+      host: "{{ env_var('DBT_HOST', 'none') }}"
+      http_path: "/sql/1.0/warehouses/{{ env_var('DBT_WAREHOUSE', 'none') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN', 'none') }}"
+      catalog: workspace
+      schema: bus_reliability
+      threads: 4

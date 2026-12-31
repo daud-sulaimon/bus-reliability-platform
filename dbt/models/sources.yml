@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: spark
+    database: workspace
+    schema: bus_reliability
+    description: Written by spark/build_tables.py
+    tables:
+      - name: planned_calls
+        columns:
+          - name: journey_id
+            data_tests: [not_null]
+      - name: arrivals
+        columns:
+          - name: journey_id
+            data_tests: [not_null]
+          - name: metres
+            data_tests:
+              - not_null

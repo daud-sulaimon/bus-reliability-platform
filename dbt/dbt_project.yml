@@ -1,0 +1,14 @@
+name: bus_reliability
+version: "1.0"
+profile: bus_reliability
+model-paths: [models]
+test-paths: [tests]
+
+models:
+  bus_reliability:
+    +materialized: table
+
+vars:
+  # The Traffic Commissioners' standard: up to 1 minute early or 5 minutes 59 seconds late.
+  early_minutes: -1
+  late_minutes: 6

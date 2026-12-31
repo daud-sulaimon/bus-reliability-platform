@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: journeys
+    description: Every journey listed for each day, and whether a bus was seen running it.
+    data_tests:
+      - unique:
+          column_name: "concat(day, journey_id)"
+    columns:
+      - name: route
+        data_tests: [not_null]
+      - name: is_sunday_timetable
+        data_tests: [not_null]
+  - name: measured_calls
+    description: Lateness at every stop after the first, for journeys that were seen.
+    data_tests:
+      - unique:
+          column_name: "concat(day, journey_id, call)"
+    columns:
+      - name: minutes_late
+        data_tests: [not_null]
+      - name: due_hour
+        data_tests: [not_null]
+  - name: daily_coverage
+    columns:
+      - name: day
+        data_tests: [unique, not_null]
+  - name: route_reliability
+    description: Reliability by route. On time means up to 1 minute early or under 6 minutes late.
+    data_tests:
+      - unique:
+          column_name: "concat(agency_id, route)"
+    columns:
+      - name: route
+        data_tests: [not_null]
+  - name: hourly_reliability
+    data_tests:
+      - unique:
+          column_name: "concat(day_type, due_hour)"
+
+unit_tests:
+  - name: a_sunday_timetable_listed_on_monday_is_marked
+    model: journeys
+    given:
+      - input: source('spark', 'planned_calls')
+        format: sql
+        rows: |
+          select date '2026-09-21' as day, 'normal' as journey_id, 'OP' as agency_id, '76' as route_short_name,
+            's' as stop_id, 1 as call, unix_timestamp('2026-09-21 09:00:00') as due
+          union all select date '2026-09-21', 'extra', 'OP', '76', 's', 1, unix_timestamp('2026-09-21 09:20:00')
+          union all select date '2026-09-22', 'tuesday', 'OP', '76', 's', 1, unix_timestamp('2026-09-22 09:00:00')
+          union all select date '2026-09-27', 'sunday', 'OP', '76', 's', 1, unix_timestamp('2026-09-27 09:20:00')
+      - input: source('spark', 'arrivals')
+        format: sql
+        rows: |
+          select date '2026-09-21' as day, 'normal' as journey_id
+    expect:
+      rows:
+        - {journey_id: normal, is_seen: true, is_sunday_timetable: false}
+        - {journey_id: extra, is_seen: false, is_sunday_timetable: true}
+        - {journey_id: tuesday, is_seen: false, is_sunday_timetable: false}
+        - {journey_id: sunday, is_seen: false, is_sunday_timetable: false}
