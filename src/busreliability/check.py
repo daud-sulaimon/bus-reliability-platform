@@ -63,6 +63,46 @@ def arrivals(positions: pl.DataFrame, planned: pl.DataFrame, day: date) -> pl.Da
     )
 
 
+def unseen_trips(planned: pl.DataFrame, seen_ids: pl.DataFrame, routes: pl.DataFrame) -> dict:
+    """Why was a planned trip never seen: listed twice, a route with no tracking, or neither?"""
+    names = routes.select("route_id", "agency_id", "route_short_name")
+    trips = (
+        planned.sort("stop_sequence")
+        .group_by("trip_id", maintain_order=True)
+        .agg(
+            pl.first("route_id"),
+            calls=pl.concat_str("stop_id", pl.col("due").cast(pl.String), separator="@"),
+        )
+        .with_columns(calls=pl.col("calls").list.join("|"))
+        .join(names, on="route_id")
+        .join(seen_ids.with_columns(seen=pl.lit(True)), on="trip_id", how="left")
+        .with_columns(pl.col("seen").fill_null(False))
+        .with_columns(
+            twin_seen=pl.col("seen").any().over("route_short_name", "calls"),
+            route_seen=pl.col("seen").any().over("agency_id", "route_short_name"),
+            operator_seen=pl.col("seen").any().over("agency_id"),
+        )
+    )
+    unseen = trips.filter(~pl.col("seen"))
+    twin = unseen.filter(pl.col("twin_seen"))
+    rest = unseen.filter(~pl.col("twin_seen"))
+    distinct = trips.unique(["route_short_name", "calls"])
+    return {
+        "unseen": len(unseen),
+        "listed_twice_and_twin_seen": len(twin),
+        "operator_never_seen": len(rest.filter(~pl.col("operator_seen"))),
+        "route_never_seen": len(rest.filter(pl.col("operator_seen") & ~pl.col("route_seen"))),
+        "route_seen_but_not_this_trip": len(rest.filter(pl.col("route_seen"))),
+        "distinct_trips_planned": len(distinct),
+        "distinct_trips_seen_percent": share(int(distinct["twin_seen"].sum()), len(distinct)),
+        "operators_with_most_unexplained": rest.group_by("agency_id")
+        .len()
+        .sort("len", descending=True)
+        .head(8)
+        .rows(),
+    }
+
+
 def share(part: int, whole: int) -> float:
     return round(100 * part / whole, 1) if whole else 0.0
 
@@ -129,6 +169,7 @@ def check(folder: Path, day: date) -> dict:
         "metres_from_stop_median": round(seen["metres"].median() or 0, 1),
         "minutes_late_median": round(late.median() or 0, 1),
         "minutes_late_p10_p90": [round(late.quantile(q) or 0, 1) for q in (0.1, 0.9)],
+        "unseen_trips": unseen_trips(planned, matched.select("trip_id").unique(), table["routes"]),
         "sample_trip_ids_unmatched": with_trip.join(every_id, on="trip_id", how="anti")["trip_id"]
         .unique()
         .sort()

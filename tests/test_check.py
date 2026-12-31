@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 from google.transit import gtfs_realtime_pb2
 
-from busreliability.check import check, day_start, running_services
+from busreliability.check import check, day_start, running_services, unseen_trips
 from busreliability.extract import POSITIONS, read_snapshot
 
 DAY = date(2026, 9, 23)  # a Wednesday
@@ -37,6 +37,7 @@ def folder(tmp_path):
             "service_id": ["weekday", "weekday", "weekend"],
         },
     )
+    save("routes", {"route_id": ["1"], "agency_id": ["OP1"], "route_short_name": ["76"]})
     save("stops", {"stop_id": ["s"], "stop_lat": ["51.45"], "stop_lon": ["-2.59"]})
     save(
         "stop_times",
@@ -98,3 +99,28 @@ def test_snapshot_keeps_only_the_area():
     assert count == 2
     assert [r[0] for r in rows] == ["bus0"]
     assert rows[0][1] is None
+
+
+def test_a_trip_listed_twice_counts_as_seen_once():
+    planned = pl.DataFrame(
+        {
+            "trip_id": ["A", "A copy", "B", "C"],
+            "route_id": ["1", "2", "1", "3"],
+            "stop_id": ["s"] * 4,
+            "stop_sequence": [1] * 4,
+            "due": [100, 100, 200, 100],
+        }
+    )
+    routes = pl.DataFrame(
+        {
+            "route_id": ["1", "2", "3"],
+            "agency_id": ["OP1", "OP1", "OP2"],
+            "route_short_name": ["76", "76", "5"],
+        }
+    )
+    result = unseen_trips(planned, pl.DataFrame({"trip_id": ["A"]}), routes)
+    assert result["listed_twice_and_twin_seen"] == 1
+    assert result["route_seen_but_not_this_trip"] == 1
+    assert result["operator_never_seen"] == 1
+    assert result["distinct_trips_planned"] == 3
+    assert result["distinct_trips_seen_percent"] == 33.3
