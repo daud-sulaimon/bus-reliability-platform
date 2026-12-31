@@ -5,7 +5,7 @@
 This project turns England's live bus positions into tested tables, a report and a delay forecast with
 an honest range.
 
-**Status:** Spark and dbt run on Databricks for one week of Bristol buses. Next: the Power BI report.
+**Status:** Spark and dbt run on Databricks for four weeks of Bristol buses. Next: the Power BI report.
 
 ## First result: one day in Bristol
 
@@ -23,43 +23,36 @@ Wednesday 23 September 2026, from 80.7 million records nationally and 1.1 millio
 - Not seen does not mean cancelled. Some operators sent no usable positions that day.
 - Lateness is measured when a bus was nearest each stop. It is a first look, for one day only.
 
-## First week on Databricks
+## Four weeks on Databricks
 
-545 million national records were read for 21 to 27 September 2026, and the Bristol area was kept. Typical
-means the median.
-
-| Day | Journeys planned | Seen | Typical minutes late |
-| --- | --- | --- | --- |
-| Mon 21 | 6,012 | 81.2% | 1.2 |
-| Tue 22 | 5,955 | 81.9% | 1.6 |
-| Wed 23 | 5,955 | 82.1% | 1.7 |
-| Thu 24 | 5,957 | 81.9% | 1.6 |
-| Fri 25 | 6,050 | 77.8% | 1.6 |
-| Sat 26 | 5,191 | 77.3% | 1.8 |
-| Sun 27 | 3,513 | 74.9% | 1.3 |
-
-**The Monday problem.** Monday first showed 7,358 journeys, about 1,400 more than Tuesday, with only 66.3% seen.
-One operator's Monday also listed its Sunday timetable, probably for bank holidays. Of 1,345 such journeys, 2
-were seen. They are now marked and left out, and a test fails if that rule ever catches buses that did run.
-The working is in [`queries/monday.sql`](queries/monday.sql).
-
-## How reliable were they?
-
-At 909,841 stops that week:
+About 2.2 billion national records were read for 7 September to 4 October 2026, and the Bristol area was kept.
+Lateness was measured at 3,562,431 stops.
 
 | Result | Share of stops |
 | --- | --- |
-| On time | 66.6% |
+| On time | 66.5% |
 | 6 minutes late or more | 18.8% |
-| More than 1 minute early | 14.6% |
+| More than 1 minute early | 14.7% |
 
 - On time means up to 1 minute early or less than 6 minutes late.
-- Weekdays were worst from 5pm to 6pm, with 57.1% on time. From 5am to 6am it was 83.8%.
-- This is not the official punctuality figure. It covers every stop after the first, using the moment a bus
-  was nearest. Early running grows along a route, so some of it may come from how timetables fill in the
-  stops between timing points.
-- About 1% of journeys may still be listed twice, on the two days checked.
-- It is one week, so it says nothing about a usual month.
+- Weekdays were worst from 4pm to 6pm, with about 57.5% on time. From 5am to 6am it was 83.3%.
+- Between 76% and 84% of planned journeys were seen each day. 71 of 151 routes have enough data to compare.
+
+**This is not the official punctuality figure.** It covers every stop after the first, using the moment a bus
+was nearest. Early running grows along a route, so some of it may come from how timetables fill in the stops
+between timing points.
+
+## Problems found in the data
+
+- **Mondays list too many journeys.** One operator's Monday also lists its Sunday timetable, probably for bank
+  holidays. They are marked and left out: 6,184 journeys over four Mondays, of which 6 were seen. The rule was
+  written from one Monday and then held on the other three. A test fails if it ever catches buses that did
+  run. The working is in [`queries/monday.sql`](queries/monday.sql).
+- **Two afternoons have gaps.** Bristol reports fell by up to about 90% between noon and 6pm on 10 September,
+  and by up to about 60% between 1pm and 5pm on 16 September. National records were normal on both days, so
+  the cause is probably local. See [`queries/odd_days.sql`](queries/odd_days.sql).
+- **Some operators sent no usable positions.** Their journeys count as not seen, which does not mean cancelled.
+- **A few journeys may still be listed twice,** about 1% on the two days checked.
 
 ## Run the first check
 
