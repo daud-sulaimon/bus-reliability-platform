@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "busreliability"
+version = "0.1.0"
+description = "How late are England's buses, and how sure can we be?"
+requires-python = ">=3.11"
+dependencies = ["gtfs-realtime-bindings>=1.0", "polars>=1.0", "zstandard>=0.22"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/busreliability"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
