@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["gtfs-realtime-bindings>=1.0", "polars>=1.0", "zstandard>=0.22"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pyspark>=4.0,<4.1", "pytest", "ruff"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/busreliability"]

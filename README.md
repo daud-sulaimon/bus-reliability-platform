@@ -33,6 +33,14 @@ python -m busreliability.extract   # 23 September 2026
 python -m busreliability.check
 ```
 
+## Build the tables on Databricks
+
+`spark/build_tables.py` turns raw files into four tables: clean positions, planned stops, arrival times, and
+how much of each day could be measured. `databricks.yml` creates everything it needs, on the free edition.
+
+1. Add two repository secrets: `DATABRICKS_HOST` and `DATABRICKS_TOKEN`.
+2. Run the **Load and build on Databricks** workflow.
+
 ## Data
 
 - Bus positions and timetables: [Bus Open Data Service](https://www.bus-data.dft.gov.uk/), Department for

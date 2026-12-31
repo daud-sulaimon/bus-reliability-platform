@@ -1,0 +1,56 @@
+name: Load and build on Databricks
+
+# Days are fetched one at a time from a volunteer-run archive, and skipped if already loaded.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: First day (YYYY-MM-DD)
+        default: "2026-09-23"
+      days:
+        description: How many days
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency: databricks
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: databricks/setup-cli@main
+      - run: pip install -e .
+      - run: databricks bundle validate
+      - run: databricks bundle deploy
+      - name: Load the days
+        env:
+          START: ${{ inputs.start }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          raw=dbfs:/Volumes/workspace/bus_reliability/raw
+          for i in $(seq 0 $((DAYS - 1))); do
+            day=$(date -d "$START + $i days" +%F)
+            if databricks fs ls "$raw/counts/day=$day" >/dev/null 2>&1; then
+              echo "$day is already loaded"
+              continue
+            fi
+            python -m busreliability.extract --day "$day" --folder data
+            # counts goes last, so a day only looks loaded when all of it is
+            for table in positions stops stop_times trips routes calendar calendar_dates counts; do
+              databricks fs mkdirs "$raw/$table/day=$day"
+              databricks fs cp --overwrite "data/$table.parquet" "$raw/$table/day=$day/part.parquet"
+            done
+            rm -r data
+          done
+      - run: databricks bundle run build_tables

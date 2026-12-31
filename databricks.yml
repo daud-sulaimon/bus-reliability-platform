@@ -1,0 +1,40 @@
+bundle:
+  name: bus-reliability-platform
+
+variables:
+  catalog:
+    description: Unity Catalog catalog. Databricks Free Edition provides one called workspace.
+    default: workspace
+
+resources:
+  schemas:
+    bus:
+      catalog_name: ${var.catalog}
+      name: bus_reliability
+      comment: How late are England's buses, and how sure can we be?
+  volumes:
+    raw:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bus.name}
+      name: raw
+      comment: Files exactly as extracted from the archive, one folder a day
+  jobs:
+    build_tables:
+      name: Build bus reliability tables
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: build_tables
+          environment_key: default
+          spark_python_task:
+            python_file: spark/build_tables.py
+            parameters:
+              - --raw=/Volumes/${var.catalog}/${resources.schemas.bus.name}/${resources.volumes.raw.name}
+              - --target=${var.catalog}.${resources.schemas.bus.name}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+
+targets:
+  free:
+    default: true
